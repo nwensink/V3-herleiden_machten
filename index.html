@@ -72,11 +72,11 @@
     <div class="max-w-2xl w-full app-container rounded-3xl shadow-2xl p-8">
         <!-- Instructie Banner -->
         <div class="info-banner rounded-xl p-3 mb-6 text-center text-sm font-semibold text-orange-900">
-            Tip: gebruik <span class="bg-orange-200 px-1.5 rounded">/</span> voor een breukstreep en <span class="bg-orange-200 px-1.5 rounded">^</span> voor een exponent.
+            tip: gebruik <span class="bg-orange-200 px-1.5 rounded">/</span> voor een breukstreep en <span class="bg-orange-200 px-1.5 rounded">^</span> voor een exponent.
         </div>
 
         <div class="text-center mb-6">
-            <h1 class="text-3xl font-bold text-orange-900 mb-1">Wiskundetrainer</h1>
+            <h1 class="text-3xl font-bold text-orange-900 mb-1">wiskundetrainer</h1>
             <p class="text-orange-800">Herleid de uitdrukking, schrijf zo eenvoudig mogelijk.</p>
         </div>
 
@@ -178,18 +178,28 @@
                 
                 let inner = `${coeff === 1 ? '' : coeff === -1 ? '-' : coeff}`;
                 inner += `${vars[0]}${p1 > 1 ? `^{${p1}}` : ''}`;
-                if (Math.random() > 0.3) inner += `${vars[1]}${p2 > 1 ? `^{${p2}}` : ''}`;
+                
+                let hasSecondVar = Math.random() > 0.3;
+                if (hasSecondVar) inner += `${vars[1]}${p2 > 1 ? `^{${p2}}` : ''}`;
                 
                 q.latex = `(${inner})^{${outerPower}}`;
                 catLabel.innerText = "Macht van een product";
                 
                 let finalCoeff = Math.pow(coeff, outerPower);
-                q.solution = `${finalCoeff}${vars[0]}^{${p1 * outerPower}}`;
+                let solutionLatex = `${finalCoeff}`;
+                if (solutionLatex === "1") solutionLatex = "";
+                if (solutionLatex === "-1") solutionLatex = "-";
+                
+                solutionLatex += `${vars[0]}^{${p1 * outerPower}}`;
+                if (hasSecondVar) solutionLatex += `${vars[1]}^{${p2 * outerPower}}`;
+                
+                q.solution = solutionLatex;
                 q.steps = [
                     `Elke factor binnen de haakjes krijgt de macht ${outerPower}.`,
                     `Getal: ${coeff}^{${outerPower}} = ${finalCoeff}`,
-                    `Variabele: (${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1} \\times ${outerPower}} = ${vars[0]}^{${p1 * outerPower}}`
-                ];
+                    `Variabele 1: (${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1} \\times ${outerPower}} = ${vars[0]}^{${p1 * outerPower}}`,
+                    hasSecondVar ? `Variabele 2: (${vars[1]}^{${p2}})^{${outerPower}} = ${vars[1]}^{${p2} \\times ${outerPower}} = ${vars[1]}^{${p2 * outerPower}}` : null
+                ].filter(Boolean);
             } 
             else if (type === 'power_fraction') {
                 const num = getRandomInt(1, 5);
@@ -243,7 +253,6 @@
         }
 
         function isFullySimplified(latex) {
-            // Check op breuken in \frac{n}{d} of n/d formaat
             const fractionRegex = /\\frac\s*\{(\d+)\}\s*\{(\d+)([a-z^\{\d\}]*)?\}|(\d+)\s*\/\s*(\d+)([a-z^\{\d\}]*)?/g;
             let match;
             
@@ -253,7 +262,6 @@
                 if (gcd(n, d) > 1) return false;
             }
 
-            // Check op x + x of x - x patronen
             if (latex.replace(/\s/g, '').match(/([a-z])[\+\-]\1/)) return false;
 
             return true;
