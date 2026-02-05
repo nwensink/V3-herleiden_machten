@@ -12,13 +12,13 @@
         @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
         
         body {
-            background-color: #fff7ed; /* Warme lichte oranje/creme achtergrond */
+            background-color: #fff7ed;
             font-family: 'Quicksand', sans-serif;
             padding-bottom: 350px;
-            color: #431407; /* Donkerbruine tekst in plaats van zwart */
+            color: #431407;
         }
         .app-container {
-            background-color: #ffedd5; /* Warme perzik kleur in plaats van wit */
+            background-color: #ffedd5;
             border: 2px solid #fed7aa;
         }
         .info-banner {
@@ -33,7 +33,7 @@
             font-size: 1.6rem;
             border-radius: 16px;
             border: 2px solid #f97316;
-            background: #fffaf0; /* Ivoor-achtige kleur voor het invoerveld */
+            background: #fffaf0;
             display: block;
             transition: all 0.2s;
         }
@@ -70,7 +70,6 @@
 <body class="min-h-screen flex flex-col items-center pt-8 p-4">
 
     <div class="max-w-2xl w-full app-container rounded-3xl shadow-2xl p-8">
-        <!-- Instructie Banner -->
         <div class="info-banner rounded-xl p-3 mb-6 text-center text-sm font-semibold text-orange-900">
             tip: gebruik <span class="bg-orange-200 px-1.5 rounded">/</span> voor een breukstreep en <span class="bg-orange-200 px-1.5 rounded">^</span> voor een exponent.
         </div>
@@ -88,12 +87,10 @@
             </div>
         </div>
 
-        <!-- Vraag Vak -->
         <div class="text-center mb-10 h-32 flex flex-col items-center justify-center question-box rounded-2xl shadow-inner">
             <div id="question-display" class="text-4xl font-serif text-gray-800"></div>
         </div>
 
-        <!-- Invoer Sectie -->
         <div class="flex flex-col items-center">
             <math-field id="answer-input" virtual-keyboard-mode="onfocus"></math-field>
             
@@ -112,7 +109,6 @@
             </div>
         </div>
 
-        <!-- Feedback Sectie -->
         <div id="feedback" class="mt-8 hidden">
             <div id="feedback-message" class="text-xl font-bold mb-4 text-center p-4 rounded-2xl"></div>
             <div id="explanation" class="step-box hidden text-orange-950">
@@ -147,10 +143,38 @@
         let currentQuestion = null;
         let score = 0;
         let autoNextTimeout = null;
+        let questionHistory = [];
+
+        const aanmoedigingen = [
+            "Helemaal goed! Jij hebt de macht over de exponenten! ⚡",
+            "Super! Je gaat als een x-straal door de stof heen! 💫",
+            "Perfect! Jouw wiskundige instinct laat je niet in de steek. 🧠",
+            "Yesss! Jij staat aan de goede kant van de vergelijking! ✅",
+            "Top! Je bent scherper dan een scherpe hoek! 📐",
+            "Geweldig! Je lost dit sneller op dan licht door een prisma! 🌈",
+            "Lekker bezig! Jij bent de constante in dit succesverhaal! 📈",
+            "Fantastisch! Je hebt de wortel van het probleem gevonden! 🌱",
+            "Klasse! Je bent echt een factor om rekening mee te houden! 💪",
+            "Hoppa! Je doorziet de logica als een ware meester! 👑",
+            "Jij hebt duidelijk geen 'sin' in fouten maken! 😉",
+            "Briljant! Je bent een integraal onderdeel van deze les! 🔢",
+            "Goed gedaan! Je bent de absolute waarde van succes! 💎",
+            "Wauw! Jij bent een afgeleide van een genie! 🎓",
+            "Boem! Die opgave had geen schijn van kans tegen jou! 💥",
+            "Correct! Je bent een wiskundig wonderkind! ✨",
+            "Uitstekend! Je laat de cijfers voor je dansen! 💃",
+            "Heel goed! Jouw kennis groeit exponentieel! 🚀",
+            "Mooi werk! Jij bent de som van alle talent! ➕",
+            "Indrukwekkend! Je blijft de concurrentie een stap voor! 🏃",
+            "Strak gedaan! Je bent de kortste afstand tussen vraag en antwoord! 📏",
+            "Magnifiek! Je bent een baken van logica! 💡",
+            "Je bent een ster! Je laat de X en de Y versteld staan! ⭐",
+            "Helemaal juist! Je hebt de formule voor succes gekraakt! 🔓",
+            "Topscorer! Je hebt de macht over de getallen! 🥇"
+        ];
 
         function gcd(a, b) {
-            a = Math.abs(a);
-            b = Math.abs(b);
+            a = Math.abs(a); b = Math.abs(b);
             while (b) { a %= b; [a, b] = [b, a]; }
             return a;
         }
@@ -161,24 +185,39 @@
         }
 
         function generateQuestion() {
+            let q;
+            let attempts = 0;
+            do {
+                q = createQuestionObject();
+                attempts++;
+            } while (questionHistory.includes(q.latex) && attempts < 20);
+
+            questionHistory.push(q.latex);
+            if (questionHistory.length > 10) questionHistory.shift();
+
+            currentQuestion = q;
+            questionEl.innerHTML = `\\[ ${q.latex} \\]`;
+            MathLive.renderMathInElement(questionEl);
+        }
+
+        function createQuestionObject() {
             const rand = Math.random();
             let type;
-            if (rand < 0.425) type = 'power_product';
-            else if (rand < 0.85) type = 'power_fraction';
+            if (rand < 0.4) type = 'power_product';
+            else if (rand < 0.8) type = 'power_fraction';
             else type = 'square_binomial';
 
-            let q = { type: type };
+            let q = { type: type, steps: [] };
 
             if (type === 'power_product') {
-                const coeff = getRandomInt(-6, 8);
+                const coeff = getRandomInt(-8, 8);
+                const outerPower = Math.abs(coeff) <= 5 ? getRandomInt(2, 4) : 2;
                 const vars = ['x', 'p', 'a', 'm'].sort(() => Math.random() - 0.5).slice(0, 2);
                 const p1 = Math.random() > 0.5 ? getRandomInt(2, 5) : 1;
                 const p2 = Math.random() > 0.5 ? getRandomInt(2, 5) : 1;
-                const outerPower = getRandomInt(2, 4);
                 
                 let inner = `${coeff === 1 ? '' : coeff === -1 ? '-' : coeff}`;
                 inner += `${vars[0]}${p1 > 1 ? `^{${p1}}` : ''}`;
-                
                 let hasSecondVar = Math.random() > 0.3;
                 if (hasSecondVar) inner += `${vars[1]}${p2 > 1 ? `^{${p2}}` : ''}`;
                 
@@ -186,27 +225,21 @@
                 catLabel.innerText = "Macht van een product";
                 
                 let finalCoeff = Math.pow(coeff, outerPower);
-                let solutionLatex = `${finalCoeff}`;
-                if (solutionLatex === "1") solutionLatex = "";
-                if (solutionLatex === "-1") solutionLatex = "-";
-                
-                solutionLatex += `${vars[0]}^{${p1 * outerPower}}`;
-                if (hasSecondVar) solutionLatex += `${vars[1]}^{${p2 * outerPower}}`;
-                
-                q.solution = solutionLatex;
-                q.steps = [
-                    `Elke factor binnen de haakjes krijgt de macht ${outerPower}.`,
-                    `Getal: ${coeff}^{${outerPower}} = ${finalCoeff}`,
-                    `Variabele 1: (${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1} \\times ${outerPower}} = ${vars[0]}^{${p1 * outerPower}}`,
-                    hasSecondVar ? `Variabele 2: (${vars[1]}^{${p2}})^{${outerPower}} = ${vars[1]}^{${p2} \\times ${outerPower}} = ${vars[1]}^{${p2 * outerPower}}` : null
-                ].filter(Boolean);
+                let sol = `${finalCoeff === 1 ? '' : finalCoeff === -1 ? '-' : finalCoeff}${vars[0]}^{${p1 * outerPower}}`;
+                if (hasSecondVar) sol += `${vars[1]}^{${p2 * outerPower}}`;
+                q.solution = sol;
+
+                q.steps.push({ t: `Elke factor binnen de haakjes krijgt de macht ${outerPower}.` });
+                q.steps.push({ m: `${coeff}^{${outerPower}} = ${finalCoeff}` });
+                q.steps.push({ m: `(${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1} \\times ${outerPower}} = ${vars[0]}^{${p1 * outerPower}}` });
+                if (hasSecondVar) q.steps.push({ m: `(${vars[1]}^{${p2}})^{${outerPower}} = ${vars[1]}^{${p2} \\times ${outerPower}} = ${vars[1]}^{${p2 * outerPower}}` });
             } 
             else if (type === 'power_fraction') {
-                const num = getRandomInt(1, 5);
-                const denCoeff = getRandomInt(2, 4);
-                const char = ['x', 'y', 'a', 'b', 'p', 'q'][Math.floor(Math.random() * 6)];
-                const p = getRandomInt(2, 4);
+                const num = getRandomInt(1, 6);
+                const denCoeff = getRandomInt(2, 5);
                 const outerPower = getRandomInt(2, 3);
+                const char = ['x', 'a', 'p'][Math.floor(Math.random() * 3)];
+                const p = getRandomInt(2, 4);
 
                 q.latex = `\\left( \\frac{${num}}{${denCoeff}${char}^{${p}}} \\right)^{${outerPower}}`;
                 catLabel.innerText = "Macht van een breuk";
@@ -214,118 +247,100 @@
                 let numFinal = Math.pow(num, outerPower);
                 let denCoeffFinal = Math.pow(denCoeff, outerPower);
                 let denPowerFinal = p * outerPower;
-
-                q.solution = `\\frac{${numFinal}}{${denCoeffFinal}${char}^{${denPowerFinal}}}`;
-                q.steps = [
-                    `Zowel de teller als de noemer gaan tot de macht ${outerPower}.`,
-                    `Teller: ${num}^{${outerPower}} = ${numFinal}`,
-                    `Noemer: (${denCoeff}${char}^{${p}})^{${outerPower}} = ${denCoeff}^{${outerPower}} ${char}^{${p} \\times ${outerPower}} = ${denCoeffFinal}${char}^{${denPowerFinal}}`
-                ];
+                const common = gcd(numFinal, denCoeffFinal);
+                
+                q.solution = `\\frac{${numFinal/common}}{${denCoeffFinal/common === 1 ? '' : denCoeffFinal/common}${char}^{${denPowerFinal}}}`;
+                
+                q.steps.push({ t: `Zowel de teller als de noemer gaan tot de macht ${outerPower}.` });
+                q.steps.push({ m: `\\text{Teller: } ${num}^{${outerPower}} = ${numFinal}` });
+                q.steps.push({ m: `\\text{Noemer: } (${denCoeff}${char}^{${p}})^{${outerPower}} = ${denCoeff}^{${outerPower}} ${char}^{${p} \\times ${outerPower}} = ${denCoeffFinal}${char}^{${denPowerFinal}}` });
+                if (common > 1) q.steps.push({ t: `De breuk kan vereenvoudigd worden door te delen door ${common}.` });
             }
             else if (type === 'square_binomial') {
-                const char = 'x';
                 const a = getRandomInt(-8, 8);
-                const coeff = Math.random() > 0.6 ? 2 : 1;
-                
-                let inner = `${coeff === 1 ? '' : coeff}${char} ${a > 0 ? '+' : ''} ${a}`;
-                q.latex = `(${inner})^2`;
+                const coeff = Math.random() > 0.5 ? 2 : 1;
+                q.latex = `(${coeff === 1 ? '' : coeff}x ${a > 0 ? '+' : ''} ${a})^2`;
                 catLabel.innerText = "Merkwaardig product";
 
-                const term1 = coeff * coeff;
-                const term2 = 2 * coeff * a;
-                const term3 = a * a;
+                const t1 = coeff * coeff, t2 = 2 * coeff * a, t3 = a * a;
+                q.solution = `${t1 === 1 ? '' : t1}x^2 ${t2 >= 0 ? '+' : ''}${t2}x + ${t3}`;
 
-                q.solution = `${term1 === 1 ? '' : term1}${char}^2 ${term2 >= 0 ? '+' : ''}${term2}${char} + ${term3}`;
-                q.steps = [
-                    `Gebruik de regel (a+b)² = a² + 2ab + b².`,
-                    `Eerste term kwadraat: (${coeff}${char})^2 = ${term1}${char}^2`,
-                    `Dubbel product: 2 \\times ${coeff}${char} \\times ${a} = ${term2}${char}`,
-                    `Tweede term kwadraat: ${a}^2 = ${term3}`
-                ];
+                q.steps.push({ t: `Gebruik de regel (a+b)^2 = a^2 + 2ab + b^2.` });
+                q.steps.push({ m: `(${coeff === 1 ? '' : coeff}x)^2 = ${t1}x^2` });
+                q.steps.push({ m: `2 \\times ${coeff === 1 ? '' : coeff}x \\times ${a} = ${t2}x` });
+                q.steps.push({ m: `${a < 0 ? `(${a})` : a}^2 = ${t3}` });
             }
-
-            currentQuestion = q;
-            questionEl.innerHTML = "";
-            const mathSpan = document.createElement('span');
-            mathSpan.innerHTML = `$$${q.latex}$$`;
-            questionEl.appendChild(mathSpan);
-            MathLive.renderMathInElement(questionEl);
+            return q;
         }
 
         function isFullySimplified(latex) {
-            const fractionRegex = /\\frac\s*\{(\d+)\}\s*\{(\d+)([a-z^\{\d\}]*)?\}|(\d+)\s*\/\s*(\d+)([a-z^\{\d\}]*)?/g;
+            const fractionRegex = /\\frac\s*\{(\d+)\}\s*\{(\d+)/g;
             let match;
-            
             while ((match = fractionRegex.exec(latex)) !== null) {
-                const n = parseInt(match[1] || match[4]);
-                const d = parseInt(match[2] || match[5]);
-                if (gcd(n, d) > 1) return false;
+                if (gcd(parseInt(match[1]), parseInt(match[2])) > 1) return false;
             }
-
-            if (latex.replace(/\s/g, '').match(/([a-z])[\+\-]\1/)) return false;
-
-            return true;
+            return !latex.replace(/\s/g, '').match(/([a-z])[\+\-]\1/);
         }
 
         function checkAnswer() {
-            const userAnswerLatex = mf.value;
-            if (!userAnswerLatex || userAnswerLatex.trim() === "") return;
+            const userAnswer = mf.value;
+            if (!userAnswer || userAnswer.trim() === "") return;
 
-            if (userAnswerLatex.includes('(') || userAnswerLatex.includes('\\left')) {
-                feedbackMsg.innerText = "Bijna! Werk de haakjes nog even weg.";
+            if (userAnswer.includes('(') || userAnswer.includes('\\left')) {
+                feedbackMsg.innerText = "Werk de haakjes nog even weg.";
                 feedbackMsg.className = "text-xl font-bold mb-4 text-orange-800 text-center bg-orange-200 p-4 rounded-2xl";
                 feedbackEl.classList.remove('hidden');
                 return;
             }
 
-            const userExpr = ce.parse(userAnswerLatex);
-            const solExpr = ce.parse(currentQuestion.solution);
-            
-            const isCorrectValue = userExpr.isSame(solExpr) || userExpr.evaluate().isSame(solExpr.evaluate());
+            const isCorrectValue = ce.parse(userAnswer).isSame(ce.parse(currentQuestion.solution)) || 
+                                 ce.parse(userAnswer).evaluate().isSame(ce.parse(currentQuestion.solution).evaluate());
 
             if (isCorrectValue) {
-                if (!isFullySimplified(userAnswerLatex)) {
-                    feedbackMsg.innerText = "Je antwoord klopt, maar vereenvoudig nog verder!";
+                if (!isFullySimplified(userAnswer)) {
+                    feedbackMsg.innerText = "Bijna! Vereenvoudig de breuk nog.";
                     feedbackMsg.className = "text-xl font-bold mb-4 text-amber-800 text-center bg-amber-200 p-4 rounded-2xl border-2 border-amber-400";
                     feedbackEl.classList.remove('hidden');
                     return;
                 }
-
-                feedbackMsg.innerText = "Helemaal goed! 🌟";
+                feedbackMsg.innerText = aanmoedigingen[Math.floor(Math.random() * aanmoedigingen.length)];
                 feedbackMsg.className = "text-xl font-bold mb-4 text-green-800 text-center bg-green-200 p-4 rounded-2xl";
-                score++;
-                scoreEl.innerText = score;
-                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#ea580c', '#f97316', '#fff7ed'] });
-                
+                score++; scoreEl.innerText = score;
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
                 showExplanation();
-                checkBtn.classList.add('hidden');
-                skipBtn.classList.add('hidden');
-                feedbackEl.classList.remove('hidden');
-
-                autoNextTimeout = setTimeout(resetUI, 2500);
+                toggleButtons(true);
+                autoNextTimeout = setTimeout(resetUI, 3500);
             } else {
-                feedbackMsg.innerText = "Helaas, dat is niet juist.";
+                feedbackMsg.innerText = "Niet helemaal juist.";
                 feedbackMsg.className = "text-xl font-bold mb-4 text-red-800 text-center bg-red-200 p-4 rounded-2xl";
                 showExplanation();
-                checkBtn.classList.add('hidden');
-                skipBtn.classList.add('hidden');
-                nextBtn.classList.remove('hidden');
-                feedbackEl.classList.remove('hidden');
+                toggleButtons(false);
             }
+        }
+
+        function toggleButtons(isCorrect) {
+            checkBtn.classList.add('hidden');
+            skipBtn.classList.add('hidden');
+            if (!isCorrect) nextBtn.classList.remove('hidden');
+            feedbackEl.classList.remove('hidden');
         }
 
         function showExplanation() {
             explanationContent.innerHTML = "";
             currentQuestion.steps.forEach(step => {
                 const div = document.createElement('div');
-                div.innerHTML = `- ${step}`;
+                div.className = "mb-1";
+                if (step.t) {
+                    div.innerText = "• " + step.t;
+                } else if (step.m) {
+                    div.innerHTML = `\\[ ${step.m} \\]`;
+                }
                 explanationContent.appendChild(div);
             });
             const solDiv = document.createElement('div');
-            solDiv.className = "mt-4 font-bold border-t border-orange-300 pt-2 text-orange-950";
-            solDiv.innerHTML = `Eindantwoord: $$${currentQuestion.solution}$$`;
+            solDiv.className = "mt-4 font-bold border-t border-orange-300 pt-2";
+            solDiv.innerHTML = `Eindantwoord: \\[ ${currentQuestion.solution} \\]`;
             explanationContent.appendChild(solDiv);
-            
             explanationEl.classList.remove('hidden');
             MathLive.renderMathInElement(explanationContent);
         }
@@ -345,22 +360,9 @@
         checkBtn.addEventListener('click', checkAnswer);
         skipBtn.addEventListener('click', resetUI);
         nextBtn.addEventListener('click', resetUI);
+        mf.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkBtn.classList.contains('hidden') ? resetUI() : checkAnswer(); });
 
-        mf.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                if (!checkBtn.classList.contains('hidden')) {
-                    checkAnswer();
-                } else if (!nextBtn.classList.contains('hidden')) {
-                    resetUI();
-                }
-            }
-        });
-
-        window.onload = () => {
-            generateQuestion();
-            mf.focus();
-        };
+        window.onload = () => { generateQuestion(); mf.focus(); };
     </script>
 </body>
 </html>
