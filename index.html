@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wiskunde: Herleiden & Haakjes</title>
+    <script src="https://unpkg.com/mathlive"></script>
+    <script src="https://unpkg.com/@cortex-js/compute-engine"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        
+        body {
+            background-color: #fff7ed; /* Warme lichte oranje/creme achtergrond */
+            font-family: 'Quicksand', sans-serif;
+            padding-bottom: 350px;
+            color: #431407; /* Donkerbruine tekst in plaats van zwart */
+        }
+        .app-container {
+            background-color: #ffedd5; /* Warme perzik kleur in plaats van wit */
+            border: 2px solid #fed7aa;
+        }
+        .info-banner {
+            background-color: #ffedd5;
+            border: 1px dashed #f97316;
+        }
+        math-field {
+            width: 100%;
+            max-width: 400px;
+            padding: 14px;
+            margin: 20px 0;
+            font-size: 1.6rem;
+            border-radius: 16px;
+            border: 2px solid #f97316;
+            background: #fffaf0; /* Ivoor-achtige kleur voor het invoerveld */
+            display: block;
+            transition: all 0.2s;
+        }
+        math-field:focus-within {
+            outline: none;
+            border-color: #ea580c;
+            box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.2);
+        }
+        .step-box {
+            border-left: 5px solid #f97316;
+            background: #fff7ed;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            border-radius: 0.75rem;
+        }
+        .btn-primary {
+            background-color: #ea580c;
+            box-shadow: 0 4px 0 0 #9a3412;
+            color: #fff7ed;
+        }
+        .btn-primary:hover {
+            background-color: #f97316;
+        }
+        .btn-primary:active {
+            box-shadow: 0 0 0 0 #9a3412;
+            transform: translateY(4px);
+        }
+        .question-box {
+            background-color: #fffaf0;
+            border: 1px solid #fed7aa;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pt-8 p-4">
+
+    <div class="max-w-2xl w-full app-container rounded-3xl shadow-2xl p-8">
+        <!-- Instructie Banner -->
+        <div class="info-banner rounded-xl p-3 mb-6 text-center text-sm font-semibold text-orange-900">
+            Tip: gebruik <span class="bg-orange-200 px-1.5 rounded">/</span> voor een breukstreep en <span class="bg-orange-200 px-1.5 rounded">^</span> voor een exponent.
+        </div>
+
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-orange-900 mb-1">Wiskundetrainer</h1>
+            <p class="text-orange-800">Herleid de uitdrukking, schrijf zo eenvoudig mogelijk.</p>
+        </div>
+
+        <div class="flex items-center justify-between mb-8">
+            <span id="category-label" class="bg-orange-200 text-orange-900 text-sm font-bold px-4 py-1.5 rounded-full border border-orange-300 shadow-sm">Laden...</span>
+            <div class="flex items-center space-x-2">
+                <span class="text-sm font-semibold text-orange-900">Score:</span>
+                <span id="score-count" class="text-2xl font-bold text-orange-700">0</span>
+            </div>
+        </div>
+
+        <!-- Vraag Vak -->
+        <div class="text-center mb-10 h-32 flex flex-col items-center justify-center question-box rounded-2xl shadow-inner">
+            <div id="question-display" class="text-4xl font-serif text-gray-800"></div>
+        </div>
+
+        <!-- Invoer Sectie -->
+        <div class="flex flex-col items-center">
+            <math-field id="answer-input" virtual-keyboard-mode="onfocus"></math-field>
+            
+            <div class="flex flex-col space-y-4 w-full max-w-md mt-4">
+                <div class="flex space-x-4">
+                    <button id="check-btn" class="flex-[2] btn-primary font-bold py-4 px-6 rounded-2xl transition-all text-lg">
+                        Controleer
+                    </button>
+                    <button id="skip-btn" class="flex-1 bg-orange-200 hover:bg-orange-300 text-orange-900 font-bold py-4 px-4 rounded-2xl transition-colors border border-orange-300">
+                        Overslaan
+                    </button>
+                </div>
+                <button id="next-btn" class="hidden w-full bg-orange-50 hover:bg-orange-100 text-orange-900 font-bold py-4 px-6 rounded-2xl transition-all border-2 border-orange-300 shadow-sm">
+                    Volgende Vraag →
+                </button>
+            </div>
+        </div>
+
+        <!-- Feedback Sectie -->
+        <div id="feedback" class="mt-8 hidden">
+            <div id="feedback-message" class="text-xl font-bold mb-4 text-center p-4 rounded-2xl"></div>
+            <div id="explanation" class="step-box hidden text-orange-950">
+                <h3 class="font-bold mb-2 text-orange-900 flex items-center">
+                    <span class="mr-2">💡</span> Zo pak je het aan:
+                </h3>
+                <div id="explanation-content" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ce = new ComputeEngine.ComputeEngine();
+        const mf = document.getElementById('answer-input');
+        const questionEl = document.getElementById('question-display');
+        const feedbackEl = document.getElementById('feedback');
+        const feedbackMsg = document.getElementById('feedback-message');
+        const explanationEl = document.getElementById('explanation');
+        const explanationContent = document.getElementById('explanation-content');
+        const checkBtn = document.getElementById('check-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreEl = document.getElementById('score-count');
+        const catLabel = document.getElementById('category-label');
+
+        mf.options = {
+            virtualKeyboardMode: "onfocus",
+            virtualKeyboards: "numeric symbols",
+            smartMode: true
+        };
+
+        let currentQuestion = null;
+        let score = 0;
+        let autoNextTimeout = null;
+
+        function gcd(a, b) {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            while (b) { a %= b; [a, b] = [b, a]; }
+            return a;
+        }
+
+        function getRandomInt(min, max) {
+            let res = Math.floor(Math.random() * (max - min + 1)) + min;
+            return res === 0 ? 1 : res;
+        }
+
+        function generateQuestion() {
+            const rand = Math.random();
+            let type;
+            if (rand < 0.425) type = 'power_product';
+            else if (rand < 0.85) type = 'power_fraction';
+            else type = 'square_binomial';
+
+            let q = { type: type };
+
+            if (type === 'power_product') {
+                const coeff = getRandomInt(-6, 8);
+                const vars = ['x', 'p', 'a', 'm'].sort(() => Math.random() - 0.5).slice(0, 2);
+                const p1 = Math.random() > 0.5 ? getRandomInt(2, 5) : 1;
+                const p2 = Math.random() > 0.5 ? getRandomInt(2, 5) : 1;
+                const outerPower = getRandomInt(2, 4);
+                
+                let inner = `${coeff === 1 ? '' : coeff === -1 ? '-' : coeff}`;
+                inner += `${vars[0]}${p1 > 1 ? `^{${p1}}` : ''}`;
+                if (Math.random() > 0.3) inner += `${vars[1]}${p2 > 1 ? `^{${p2}}` : ''}`;
+                
+                q.latex = `(${inner})^{${outerPower}}`;
+                catLabel.innerText = "Macht van een product";
+                
+                let finalCoeff = Math.pow(coeff, outerPower);
+                q.solution = `${finalCoeff}${vars[0]}^{${p1 * outerPower}}`;
+                q.steps = [
+                    `Elke factor binnen de haakjes krijgt de macht ${outerPower}.`,
+                    `Getal: ${coeff}^{${outerPower}} = ${finalCoeff}`,
+                    `Variabele: (${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1} \\times ${outerPower}} = ${vars[0]}^{${p1 * outerPower}}`
+                ];
+            } 
+            else if (type === 'power_fraction') {
+                const num = getRandomInt(1, 5);
+                const denCoeff = getRandomInt(2, 4);
+                const char = ['x', 'y', 'a', 'b', 'p', 'q'][Math.floor(Math.random() * 6)];
+                const p = getRandomInt(2, 4);
+                const outerPower = getRandomInt(2, 3);
+
+                q.latex = `\\left( \\frac{${num}}{${denCoeff}${char}^{${p}}} \\right)^{${outerPower}}`;
+                catLabel.innerText = "Macht van een breuk";
+                
+                let numFinal = Math.pow(num, outerPower);
+                let denCoeffFinal = Math.pow(denCoeff, outerPower);
+                let denPowerFinal = p * outerPower;
+
+                q.solution = `\\frac{${numFinal}}{${denCoeffFinal}${char}^{${denPowerFinal}}}`;
+                q.steps = [
+                    `Zowel de teller als de noemer gaan tot de macht ${outerPower}.`,
+                    `Teller: ${num}^{${outerPower}} = ${numFinal}`,
+                    `Noemer: (${denCoeff}${char}^{${p}})^{${outerPower}} = ${denCoeff}^{${outerPower}} ${char}^{${p} \\times ${outerPower}} = ${denCoeffFinal}${char}^{${denPowerFinal}}`
+                ];
+            }
+            else if (type === 'square_binomial') {
+                const char = 'x';
+                const a = getRandomInt(-8, 8);
+                const coeff = Math.random() > 0.6 ? 2 : 1;
+                
+                let inner = `${coeff === 1 ? '' : coeff}${char} ${a > 0 ? '+' : ''} ${a}`;
+                q.latex = `(${inner})^2`;
+                catLabel.innerText = "Merkwaardig product";
+
+                const term1 = coeff * coeff;
+                const term2 = 2 * coeff * a;
+                const term3 = a * a;
+
+                q.solution = `${term1 === 1 ? '' : term1}${char}^2 ${term2 >= 0 ? '+' : ''}${term2}${char} + ${term3}`;
+                q.steps = [
+                    `Gebruik de regel (a+b)² = a² + 2ab + b².`,
+                    `Eerste term kwadraat: (${coeff}${char})^2 = ${term1}${char}^2`,
+                    `Dubbel product: 2 \\times ${coeff}${char} \\times ${a} = ${term2}${char}`,
+                    `Tweede term kwadraat: ${a}^2 = ${term3}`
+                ];
+            }
+
+            currentQuestion = q;
+            questionEl.innerHTML = "";
+            const mathSpan = document.createElement('span');
+            mathSpan.innerHTML = `$$${q.latex}$$`;
+            questionEl.appendChild(mathSpan);
+            MathLive.renderMathInElement(questionEl);
+        }
+
+        function isFullySimplified(latex) {
+            // Check op breuken in \frac{n}{d} of n/d formaat
+            const fractionRegex = /\\frac\s*\{(\d+)\}\s*\{(\d+)([a-z^\{\d\}]*)?\}|(\d+)\s*\/\s*(\d+)([a-z^\{\d\}]*)?/g;
+            let match;
+            
+            while ((match = fractionRegex.exec(latex)) !== null) {
+                const n = parseInt(match[1] || match[4]);
+                const d = parseInt(match[2] || match[5]);
+                if (gcd(n, d) > 1) return false;
+            }
+
+            // Check op x + x of x - x patronen
+            if (latex.replace(/\s/g, '').match(/([a-z])[\+\-]\1/)) return false;
+
+            return true;
+        }
+
+        function checkAnswer() {
+            const userAnswerLatex = mf.value;
+            if (!userAnswerLatex || userAnswerLatex.trim() === "") return;
+
+            if (userAnswerLatex.includes('(') || userAnswerLatex.includes('\\left')) {
+                feedbackMsg.innerText = "Bijna! Werk de haakjes nog even weg.";
+                feedbackMsg.className = "text-xl font-bold mb-4 text-orange-800 text-center bg-orange-200 p-4 rounded-2xl";
+                feedbackEl.classList.remove('hidden');
+                return;
+            }
+
+            const userExpr = ce.parse(userAnswerLatex);
+            const solExpr = ce.parse(currentQuestion.solution);
+            
+            const isCorrectValue = userExpr.isSame(solExpr) || userExpr.evaluate().isSame(solExpr.evaluate());
+
+            if (isCorrectValue) {
+                if (!isFullySimplified(userAnswerLatex)) {
+                    feedbackMsg.innerText = "Je antwoord klopt, maar vereenvoudig nog verder!";
+                    feedbackMsg.className = "text-xl font-bold mb-4 text-amber-800 text-center bg-amber-200 p-4 rounded-2xl border-2 border-amber-400";
+                    feedbackEl.classList.remove('hidden');
+                    return;
+                }
+
+                feedbackMsg.innerText = "Helemaal goed! 🌟";
+                feedbackMsg.className = "text-xl font-bold mb-4 text-green-800 text-center bg-green-200 p-4 rounded-2xl";
+                score++;
+                scoreEl.innerText = score;
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#ea580c', '#f97316', '#fff7ed'] });
+                
+                showExplanation();
+                checkBtn.classList.add('hidden');
+                skipBtn.classList.add('hidden');
+                feedbackEl.classList.remove('hidden');
+
+                autoNextTimeout = setTimeout(resetUI, 2500);
+            } else {
+                feedbackMsg.innerText = "Helaas, dat is niet juist.";
+                feedbackMsg.className = "text-xl font-bold mb-4 text-red-800 text-center bg-red-200 p-4 rounded-2xl";
+                showExplanation();
+                checkBtn.classList.add('hidden');
+                skipBtn.classList.add('hidden');
+                nextBtn.classList.remove('hidden');
+                feedbackEl.classList.remove('hidden');
+            }
+        }
+
+        function showExplanation() {
+            explanationContent.innerHTML = "";
+            currentQuestion.steps.forEach(step => {
+                const div = document.createElement('div');
+                div.innerHTML = `- ${step}`;
+                explanationContent.appendChild(div);
+            });
+            const solDiv = document.createElement('div');
+            solDiv.className = "mt-4 font-bold border-t border-orange-300 pt-2 text-orange-950";
+            solDiv.innerHTML = `Eindantwoord: $$${currentQuestion.solution}$$`;
+            explanationContent.appendChild(solDiv);
+            
+            explanationEl.classList.remove('hidden');
+            MathLive.renderMathInElement(explanationContent);
+        }
+
+        function resetUI() {
+            if (autoNextTimeout) clearTimeout(autoNextTimeout);
+            mf.value = "";
+            feedbackEl.classList.add('hidden');
+            explanationEl.classList.add('hidden');
+            checkBtn.classList.remove('hidden');
+            skipBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            generateQuestion();
+            setTimeout(() => mf.focus(), 50);
+        }
+
+        checkBtn.addEventListener('click', checkAnswer);
+        skipBtn.addEventListener('click', resetUI);
+        nextBtn.addEventListener('click', resetUI);
+
+        mf.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!checkBtn.classList.contains('hidden')) {
+                    checkAnswer();
+                } else if (!nextBtn.classList.contains('hidden')) {
+                    resetUI();
+                }
+            }
+        });
+
+        window.onload = () => {
+            generateQuestion();
+            mf.focus();
+        };
+    </script>
+</body>
+</html>
