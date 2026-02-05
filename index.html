@@ -150,31 +150,7 @@
         let questionHistory = [];
 
         const aanmoedigingen = [
-            "Helemaal goed! Jij hebt de macht over de exponenten! ⚡",
-            "Super! Je gaat als een x-straal door de stof heen! 💫",
-            "Perfect! Jouw wiskundige instinct laat je niet in de steek. 🧠",
-            "Yesss! Jij staat aan de goede kant van de vergelijking! ✅",
-            "Top! Je bent scherper dan een scherpe hoek! 📐",
-            "Geweldig! Je lost dit sneller op dan licht door een prisma! 🌈",
-            "Lekker bezig! Jij bent de constante in dit succesverhaal! 📈",
-            "Fantastisch! Je hebt de wortel van het probleem gevonden! 🌱",
-            "Klasse! Je bent echt een factor om rekening mee te houden! 💪",
-            "Hoppa! Je doorziet de logica als een ware meester! 👑",
-            "Jij hebt duidelijk geen 'sin' in fouten maken! 😉",
-            "Briljant! Je bent een integraal onderdeel van deze les! 🔢",
-            "Goed gedaan! Je bent de absolute waarde van succes! 💎",
-            "Wauw! Jij bent een afgeleide van een genie! 🎓",
-            "Boem! Die opgave had geen schijn van kans tegen jou! 💥",
-            "Correct! Je bent een wiskundig wonderkind! ✨",
-            "Uitstekend! Je laat de cijfers voor je dansen! 💃",
-            "Heel goed! Jouw kennis groeit exponentieel! 🚀",
-            "Mooi werk! Jij bent de som van alle talent! ➕",
-            "Indrukwekkend! Je blijft de concurrentie een stap voor! 🏃",
-            "Strak gedaan! Je bent de kortste afstand tussen vraag en antwoord! 📏",
-            "Magnifiek! Je bent een baken van logica! 💡",
-            "Je bent een ster! Je laat de X en de Y versteld staan! ⭐",
-            "Helemaal juist! Je hebt de formule voor succes gekraakt! 🔓",
-            "Topscorer! Je hebt de macht over de getallen! 🥇"
+            "Helemaal goed!⚡", "Super!💫", "Perfect!🧠", "Yesss!✅", "Top!📐", "Geweldig!🌈", "Lekker bezig!📈", "Fantastisch!🌱"
         ];
 
         function gcd(a, b) {
@@ -207,61 +183,89 @@
         function createQuestionObject() {
             const rand = Math.random();
             let type;
-            if (rand < 0.4) type = 'power_product';
-            else if (rand < 0.8) type = 'power_fraction';
+            if (rand < 0.3) type = 'power_product';
+            else if (rand < 0.9) type = 'power_fraction';
             else type = 'square_binomial';
 
             let q = { type: type, steps: [] };
 
             if (type === 'power_product') {
-                const coeff = getRandomInt(-8, 8);
-                const outerPower = Math.abs(coeff) <= 5 ? getRandomInt(2, 4) : 2;
-                const vars = ['x', 'p', 'a', 'm'].sort(() => Math.random() - 0.5).slice(0, 2);
-                const p1 = Math.random() > 0.5 ? getRandomInt(2, 5) : 1;
-                const p2 = Math.random() > 0.5 ? getRandomInt(2, 5) : 1;
+                const coeff = getRandomInt(-6, 6);
+                const outerPower = Math.abs(coeff) <= 3 ? getRandomInt(2, 3) : 2;
+                const vars = ['a', 'b', 'x', 'y'].sort(() => Math.random() - 0.5).slice(0, 2);
+                const p1 = getRandomInt(1, 4);
+                const p2 = getRandomInt(1, 4);
                 
-                let inner = `${coeff === 1 ? '' : coeff === -1 ? '-' : coeff}`;
-                inner += `${vars[0]}${p1 > 1 ? `^{${p1}}` : ''}`;
-                let hasSecondVar = Math.random() > 0.3;
-                if (hasSecondVar) inner += `${vars[1]}${p2 > 1 ? `^{${p2}}` : ''}`;
+                let inner = `${coeff === 1 ? '' : coeff === -1 ? '-' : coeff}${vars[0]}${p1 > 1 ? `^{${p1}}` : ''}${vars[1]}${p2 > 1 ? `^{${p2}}` : ''}`;
                 
                 q.latex = `(${inner})^{${outerPower}}`;
                 catLabel.innerText = "Macht van een product";
                 
                 let finalCoeff = Math.pow(coeff, outerPower);
-                let sol = `${finalCoeff === 1 ? '' : finalCoeff === -1 ? '-' : finalCoeff}${vars[0]}^{${p1 * outerPower}}`;
-                if (hasSecondVar) sol += `${vars[1]}^{${p2 * outerPower}}`;
-                q.solution = sol;
+                q.solution = `${finalCoeff === 1 ? '' : finalCoeff === -1 ? '-' : finalCoeff}${vars[0]}^{${p1 * outerPower}}${vars[1]}^{${p2 * outerPower}}`;
 
-                q.steps.push({ t: `Elke factor binnen de haakjes krijgt de macht ${outerPower}.` });
+                q.steps.push({ t: `Elke factor krijgt de macht ${outerPower}.` });
                 q.steps.push({ m: `${coeff}^{${outerPower}} = ${finalCoeff}` });
-                q.steps.push({ m: `(${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1} \\times ${outerPower}} = ${vars[0]}^{${p1 * outerPower}}` });
-                if (hasSecondVar) q.steps.push({ m: `(${vars[1]}^{${p2}})^{${outerPower}} = ${vars[1]}^{${p2} \\times ${outerPower}} = ${vars[1]}^{${p2 * outerPower}}` });
+                q.steps.push({ m: `(${vars[0]}^{${p1}})^{${outerPower}} = ${vars[0]}^{${p1 * outerPower}}` });
+                q.steps.push({ m: `(${vars[1]}^{${p2}})^{${outerPower}} = ${vars[1]}^{${p2 * outerPower}}` });
             } 
             else if (type === 'power_fraction') {
-                const num = getRandomInt(1, 6);
-                const denCoeff = getRandomInt(2, 5);
+                const numCoeff = getRandomInt(1, 5);
+                const denCoeff = getRandomInt(2, 4);
                 const outerPower = getRandomInt(2, 3);
-                const char = ['x', 'a', 'p'][Math.floor(Math.random() * 3)];
-                const p = getRandomInt(2, 4);
+                
+                const vars = ['a', 'b', 'x', 'y', 'p', 'q'].sort(() => Math.random() - 0.5);
+                const v1 = vars[0];
+                const v2 = vars[1];
+                
+                // Exponenten zo kiezen dat er na vermenigvuldiging met outerPower vereenvoudigd kan worden
+                const pN1 = getRandomInt(2, 5);
+                const pN2 = getRandomInt(1, 2);
+                const pD1 = getRandomInt(1, 2);
+                const pD2 = getRandomInt(2, 5);
 
-                q.latex = `\\left( \\frac{${num}}{${denCoeff}${char}^{${p}}} \\right)^{${outerPower}}`;
+                let tellerInner = `${numCoeff === 1 ? '' : numCoeff}${v1}${pN1 > 1 ? `^{${pN1}}` : ''}${v2}${pN2 > 1 ? `^{${pN2}}` : ''}`;
+                let noemerInner = `${denCoeff}${v1}${pD1 > 1 ? `^{${pD1}}` : ''}${v2}${pD2 > 1 ? `^{${pD2}}` : ''}`;
+
+                q.latex = `\\left( \\frac{${tellerInner}}{${noemerInner}} \\right)^{${outerPower}}`;
                 catLabel.innerText = "Macht van een breuk";
                 
-                let numFinal = Math.pow(num, outerPower);
-                let denCoeffFinal = Math.pow(denCoeff, outerPower);
-                let denPowerFinal = p * outerPower;
-                const common = gcd(numFinal, denCoeffFinal);
+                let nC = Math.pow(numCoeff, outerPower);
+                let dC = Math.pow(denCoeff, outerPower);
+                let nV1 = pN1 * outerPower;
+                let nV2 = pN2 * outerPower;
+                let dV1 = pD1 * outerPower;
+                let dV2 = pD2 * outerPower;
+
+                const common = gcd(nC, dC);
+                let fNC = nC / common;
+                let fDC = dC / common;
+
+                // Vereenvoudigen van variabelen (machten aftrekken)
+                let finalNumVars = "";
+                let finalDenVars = "";
+
+                // Variabele 1
+                if (nV1 > dV1) finalNumVars += `${v1}^{${nV1 - dV1}}`;
+                else if (dV1 > nV1) finalDenVars += `${v1}^{${dV1 - nV1}}`;
+
+                // Variabele 2
+                if (nV2 > dV2) finalNumVars += `${v2}^{${nV2 - dV2}}`;
+                else if (dV2 > nV2) finalDenVars += `${v2}^{${dV2 - nV2}}`;
+
+                // Opbouwen van de uiteindelijke oplossing string
+                let solNum = (fNC === 1 && finalNumVars !== "") ? finalNumVars : `${fNC}${finalNumVars}`;
+                let solDen = (fDC === 1 && finalDenVars !== "") ? finalDenVars : `${fDC}${finalDenVars}`;
                 
-                q.solution = `\\frac{${numFinal/common}}{${denCoeffFinal/common === 1 ? '' : denCoeffFinal/common}${char}^{${denPowerFinal}}}`;
+                if (solDen === "1") q.solution = solNum;
+                else q.solution = `\\frac{${solNum}}{${solDen}}`;
                 
                 q.steps.push({ t: `Zowel de teller als de noemer gaan tot de macht ${outerPower}.` });
-                q.steps.push({ m: `\\text{Teller: } ${num}^{${outerPower}} = ${numFinal}` });
-                q.steps.push({ m: `\\text{Noemer: } (${denCoeff}${char}^{${p}})^{${outerPower}} = ${denCoeff}^{${outerPower}} ${char}^{${p} \\times ${outerPower}} = ${denCoeffFinal}${char}^{${denPowerFinal}}` });
-                if (common > 1) q.steps.push({ t: `De breuk kan vereenvoudigd worden door te delen door ${common}.` });
+                q.steps.push({ m: `\\text{Tussenstap: } \\frac{${nC}${v1}^{${nV1}}${v2}^{${nV2}}}{${dC}${v1}^{${dV1}}${v2}^{${dV2}}}` });
+                q.steps.push({ t: `Vereenvoudig de getallen en deel gelijke variabelen weg door de exponenten van elkaar af te trekken.` });
             }
             else if (type === 'square_binomial') {
-                const a = getRandomInt(-8, 8);
+                const a = getRandomInt(-6, 6);
                 const coeff = Math.random() > 0.5 ? 2 : 1;
                 q.latex = `(${coeff === 1 ? '' : coeff}x ${a > 0 ? '+' : ''} ${a})^2`;
                 catLabel.innerText = "Merkwaardig product";
@@ -269,21 +273,28 @@
                 const t1 = coeff * coeff, t2 = 2 * coeff * a, t3 = a * a;
                 q.solution = `${t1 === 1 ? '' : t1}x^2 ${t2 >= 0 ? '+' : ''}${t2}x + ${t3}`;
 
-                q.steps.push({ t: `Gebruik de regel (a+b)^2 = a^2 + 2ab + b^2.` });
+                q.steps.push({ t: `Gebruik (a+b)^2 = a^2 + 2ab + b^2.` });
                 q.steps.push({ m: `(${coeff === 1 ? '' : coeff}x)^2 = ${t1}x^2` });
-                q.steps.push({ m: `2 \\times ${coeff === 1 ? '' : coeff}x \\times ${a} = ${t2}x` });
-                q.steps.push({ m: `${a < 0 ? `(${a})` : a}^2 = ${t3}` });
+                q.steps.push({ m: `2 \\cdot ${coeff === 1 ? '' : coeff}x \\cdot ${a} = ${t2}x` });
+                q.steps.push({ m: `${a}^2 = ${t3}` });
             }
             return q;
         }
 
         function isFullySimplified(latex) {
-            const fractionRegex = /\\frac\s*\{(\d+)\}\s*\{(\d+)/g;
-            let match;
-            while ((match = fractionRegex.exec(latex)) !== null) {
-                if (gcd(parseInt(match[1]), parseInt(match[2])) > 1) return false;
+            // Check of er nog variabelen dubbel voorkomen in een breuk
+            if (latex.includes("frac")) {
+                const parts = latex.split("}{");
+                if (parts.length === 2) {
+                    const teller = parts[0];
+                    const noemer = parts[1];
+                    const vars = ['a', 'b', 'x', 'y', 'p', 'q'];
+                    for (let v of vars) {
+                        if (teller.includes(v) && noemer.includes(v)) return false;
+                    }
+                }
             }
-            return !latex.replace(/\s/g, '').match(/([a-z])[\+\-]\1/);
+            return true;
         }
 
         function checkAnswer() {
@@ -297,12 +308,14 @@
                 return;
             }
 
-            const isCorrectValue = ce.parse(userAnswer).isSame(ce.parse(currentQuestion.solution)) || 
-                                 ce.parse(userAnswer).evaluate().isSame(ce.parse(currentQuestion.solution).evaluate());
+            const userParsed = ce.parse(userAnswer);
+            const solParsed = ce.parse(currentQuestion.solution);
+            
+            const isCorrectValue = userParsed.isSame(solParsed) || userParsed.evaluate().isSame(solParsed.evaluate());
 
             if (isCorrectValue) {
                 if (!isFullySimplified(userAnswer)) {
-                    feedbackMsg.innerText = "Bijna! Vereenvoudig de breuk nog.";
+                    feedbackMsg.innerText = "Bijna! De variabelen kunnen nog vereenvoudigd worden.";
                     feedbackMsg.className = "text-xl font-bold mb-4 text-amber-800 text-center bg-amber-200 p-4 rounded-2xl border-2 border-amber-400";
                     feedbackEl.classList.remove('hidden');
                     return;
@@ -313,7 +326,7 @@
                 confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
                 showExplanation();
                 toggleButtons(true);
-                autoNextTimeout = setTimeout(resetUI, 3500);
+                autoNextTimeout = setTimeout(resetUI, 4000);
             } else {
                 feedbackMsg.innerText = "Niet helemaal juist.";
                 feedbackMsg.className = "text-xl font-bold mb-4 text-red-800 text-center bg-red-200 p-4 rounded-2xl";
@@ -342,7 +355,7 @@
                 explanationContent.appendChild(div);
             });
             const solDiv = document.createElement('div');
-            solDiv.className = "mt-4 font-bold border-t border-orange-300 pt-2";
+            solDiv.className = "mt-4 font-bold border-t border-orange-300 pt-2 text-lg";
             solDiv.innerHTML = `Eindantwoord: \\[ ${currentQuestion.solution} \\]`;
             explanationContent.appendChild(solDiv);
             explanationEl.classList.remove('hidden');
